@@ -1,0 +1,50 @@
+#Requires -Version 5.1
+[CmdletBinding()]
+param(
+    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'zest'),
+    [string]$Token = $env:GH_TOKEN,
+    [switch]$FromSource
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = 'akiciemir/zest'
+$exe = Join-Path $InstallDir 'zest.exe'
+
+New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+Get-Process zest -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
+
+if ($FromSource) {
+    $root = $PSScriptRoot
+    if (-not (Test-Path (Join-Path $root 'Cargo.toml'))) {
+        throw 'Cargo.toml not found next to install.ps1.'
+    }
+    Push-Location $root
+    try {
+        cargo build --release
+    } finally {
+        Pop-Location
+    }
+    Copy-Item (Join-Path $root 'target\release\zest.exe') $exe -Force
+} else {
+    $headers = @{}
+    if ($Token) {
+        $headers.Authorization = "Bearer $Token"
+    }
+    $url = "https://github.com/$repo/releases/latest/download/zest.exe"
+    Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing -Headers $headers
+}
+
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (-not (Test-Path $runKey)) { New-Item -Path $runKey | Out-Null }
+Set-ItemProperty -Path $runKey -Name 'zest' -Value ('"' + $exe + '" --background')
+
+$advanced = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+if (-not (Test-Path $advanced)) { New-Item -Path $advanced | Out-Null }
+$disabled = [string](Get-ItemProperty -Path $advanced -Name DisabledHotkeys -ErrorAction SilentlyContinue).DisabledHotkeys
+$disabled = ($disabled -replace '[Ff]', '') + 'F'
+Set-ItemProperty -Path $advanced -Name DisabledHotkeys -Value $disabled
+
+Start-Process $exe -ArgumentList '--background'
+
+Write-Host "zest installed at $exe"
+Write-Host 'Press Win+F to open zest. Press Escape to hide it.'
