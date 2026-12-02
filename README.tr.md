@@ -37,7 +37,7 @@ Veya klonlanmış depodan derle:
 .\install.ps1 -FromSource
 ```
 
-Script önce çalışan zest'i durdurur, `zest.exe` dosyasını `%LOCALAPPDATA%\zest` altına kopyalar, autostart kaydını ekler, Windows Geri Bildirim Merkezi kısayolunu kapatır ve zest'i başlatır. Seçenekler: `-InstallDir <yol>`, özel depo için `-Token <github token>` (veya `GH_TOKEN`).
+Script önce çalışan zest'i durdurur, `zest.exe` dosyasını `%LOCALAPPDATA%\zest` altına kopyalar, autostart kaydını ekler, Windows Geri Bildirim Merkezi kısayolunu kapatır ve zest'i başlatır. Eski `%USERPROFILE%\.zest` ve `%LOCALAPPDATA%\zest` klasörlerindeki config, geçmiş ve diğer veriler `%USERPROFILE%\.config\aea\.zest` altına taşınır. Seçenekler: `-InstallDir <yol>`, özel depo için `-Token <github token>` (veya `GH_TOKEN`).
 
 ## Kaldırma
 
@@ -45,7 +45,7 @@ Script önce çalışan zest'i durdurur, `zest.exe` dosyasını `%LOCALAPPDATA%\
 .\uninstall.ps1
 ```
 
-zest'i durdurur, autostart kaydını siler, Geri Bildirim Merkezi kısayolunu geri açar, `%LOCALAPPDATA%\zest` ve `%USERPROFILE%\.zest` klasörlerini siler. `%USERPROFILE%\.zest` kalsın istersen `-KeepConfig` ekle.
+zest'i durdurur, autostart kaydını siler, Geri Bildirim Merkezi kısayolunu geri açar, `%LOCALAPPDATA%\zest` ve `%USERPROFILE%\.config\aea\.zest` klasörlerini siler. `%USERPROFILE%\.config\aea\.zest` kalsın istersen `-KeepConfig` ekle.
 
 ## Derleme ve çalıştırma
 
@@ -67,7 +67,7 @@ O zamana kadar zest, Win+F'i low-level keyboard hook ile yakalar. Hook, `F` tuş
 Config dosyası:
 
 ```text
-%USERPROFILE%\.zest\config.json
+%USERPROFILE%\.config\aea\.zest\config.json
 ```
 
 Dosya yoksa veya geçersizse zest varsayılanları kullanır ve çökmez.
@@ -98,9 +98,9 @@ Pencere her zaman karedir. Kenar uzunluğu `width` ve `height` değerlerinden b�
 ## Veri
 
 ```text
-%LOCALAPPDATA%\zest\apps.json
-%LOCALAPPDATA%\zest\history.json
-%LOCALAPPDATA%\zest\zest.log
+%USERPROFILE%\.config\aea\.zest\apps.json
+%USERPROFILE%\.config\aea\.zest\history.json
+%USERPROFILE%\.config\aea\.zest\zest.log
 ```
 
 `apps.json` taranan uygulama dizinini saklar. `history.json` en fazla 5 son aramayı saklar. `zest.log` hotkey, hook ve kısayol ayarı hatalarını saklar.

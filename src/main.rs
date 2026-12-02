@@ -30,7 +30,7 @@ fn main() {
         let _ = register_autostart(&exe);
     }
 
-    let log_path = paths.data_dir.join("zest.log");
+    let log_path = paths.dir.join("zest.log");
 
     if let Err(err) = disable_feedback_hotkey() {
         log_hotkey_error(

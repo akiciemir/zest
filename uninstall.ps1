@@ -23,7 +23,7 @@ if ($disabled) {
 
 Remove-Item -Recurse -Force $InstallDir -ErrorAction SilentlyContinue
 if (-not $KeepConfig) {
-    Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.zest') -ErrorAction SilentlyContinue
+    Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.config\aea\.zest') -ErrorAction SilentlyContinue
 }
 
 Write-Host 'zest removed.'

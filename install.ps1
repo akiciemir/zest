@@ -13,6 +13,14 @@ $exe = Join-Path $InstallDir 'zest.exe'
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Get-Process zest -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
 
+$dataDir = Join-Path $env:USERPROFILE '.config\aea\.zest'
+if (-not (Test-Path $dataDir)) {
+    New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+    $old = @((Join-Path $env:USERPROFILE '.zest\*'), (Join-Path $env:LOCALAPPDATA 'zest\*.json'), (Join-Path $env:LOCALAPPDATA 'zest\zest.log'))
+    Move-Item -Path $old -Destination $dataDir -ErrorAction SilentlyContinue
+    Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.zest') -ErrorAction SilentlyContinue
+}
+
 if ($FromSource) {
     $root = $PSScriptRoot
     if (-not (Test-Path (Join-Path $root 'Cargo.toml'))) {

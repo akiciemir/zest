@@ -37,7 +37,7 @@ Or build from a clone:
 .\install.ps1 -FromSource
 ```
 
-The script copies `zest.exe` to `%LOCALAPPDATA%\zest`, stops a running copy first, adds the autostart entry, disables the Windows Feedback Hub shortcut, and starts zest. Options: `-InstallDir <path>`, `-Token <github token>` (or `GH_TOKEN`) for a private repository.
+The script copies `zest.exe` to `%LOCALAPPDATA%\zest`, stops a running copy first, adds the autostart entry, disables the Windows Feedback Hub shortcut, and starts zest. Config, history and other data from the old `%USERPROFILE%\.zest` and `%LOCALAPPDATA%\zest` folders move to `%USERPROFILE%\.config\aea\.zest`. Options: `-InstallDir <path>`, `-Token <github token>` (or `GH_TOKEN`) for a private repository.
 
 ## Uninstall
 
@@ -45,7 +45,7 @@ The script copies `zest.exe` to `%LOCALAPPDATA%\zest`, stops a running copy firs
 .\uninstall.ps1
 ```
 
-Stops zest, removes the autostart entry, restores the Feedback Hub shortcut, and deletes `%LOCALAPPDATA%\zest` and `%USERPROFILE%\.zest`. Add `-KeepConfig` to keep `%USERPROFILE%\.zest`.
+Stops zest, removes the autostart entry, restores the Feedback Hub shortcut, and deletes `%LOCALAPPDATA%\zest` and `%USERPROFILE%\.config\aea\.zest`. Add `-KeepConfig` to keep `%USERPROFILE%\.config\aea\.zest`.
 
 ## Build and run
 
@@ -67,7 +67,7 @@ Until then, zest catches Win+F with a low-level keyboard hook. The hook blocks t
 Config file:
 
 ```text
-%USERPROFILE%\.zest\config.json
+%USERPROFILE%\.config\aea\.zest\config.json
 ```
 
 If the file is missing or invalid, zest uses defaults and does not crash.
@@ -98,9 +98,9 @@ The window is always square. Its side is the larger of `width` and `height`, cla
 ## Data
 
 ```text
-%LOCALAPPDATA%\zest\apps.json
-%LOCALAPPDATA%\zest\history.json
-%LOCALAPPDATA%\zest\zest.log
+%USERPROFILE%\.config\aea\.zest\apps.json
+%USERPROFILE%\.config\aea\.zest\history.json
+%USERPROFILE%\.config\aea\.zest\zest.log
 ```
 
 `apps.json` stores the scanned app index. `history.json` stores at most 5 recent searches. `zest.log` stores hotkey, hook, and shortcut policy errors when they occur.
