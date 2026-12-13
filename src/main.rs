@@ -133,6 +133,10 @@ fn viewport_builder(config: &Config) -> egui::ViewportBuilder {
         .with_inner_size([side, side])
         // eframe shows the window after its first frame; off-screen keeps that frame unseen.
         .with_position([-32000.0, -32000.0]);
+    let viewport = match eframe::icon_data::from_png_bytes(include_bytes!("img/zest.png")) {
+        Ok(icon) => viewport.with_icon(icon),
+        Err(_) => viewport,
+    };
 
     // egui 0.37 replaced with_always_on_top(bool) with with_always_on_top() + with_window_level
     if config.always_on_top {
