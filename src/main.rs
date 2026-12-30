@@ -5,7 +5,7 @@ use global_hotkey::GlobalHotKeyManager;
 use zest::autostart::{BACKGROUND_ARG, register_autostart};
 use zest::config::{Config, DEFAULT_SHORTCUT};
 use zest::instance;
-use zest::keyboard_hook::KeyboardHook;
+use zest::keyboard_hook;
 use zest::logging::append_line;
 use zest::paths::AppPaths;
 use zest::shortcut_policy::disable_feedback_hotkey;
@@ -20,20 +20,34 @@ fn main() {
     let paths = AppPaths::from_env();
     let _ = paths.ensure_dirs();
 
-    let config_missing = !paths.config_file.exists();
-    let config = Config::load(&paths.config_file);
-    if config_missing {
-        let _ = Config::save_default(&paths.config_file);
-    }
+    let log_path = paths.dir.join("zest.log");
+
+    let panic_log = log_path.clone();
+    std::panic::set_hook(Box::new(move |info| {
+        log_error(&panic_log, &info.to_string());
+    }));
+
+    let config = Config::try_load(&paths.config_file).unwrap_or_else(|err| {
+        if err.kind() == std::io::ErrorKind::NotFound {
+            let _ = Config::save_default(&paths.config_file);
+        } else {
+            log_error(
+                &log_path,
+                &format!(
+                    "ignoring {}, using defaults: {err}",
+                    paths.config_file.display()
+                ),
+            );
+        }
+        Config::default()
+    });
 
     if let Ok(exe) = std::env::current_exe() {
         let _ = register_autostart(&exe);
     }
 
-    let log_path = paths.dir.join("zest.log");
-
     if let Err(err) = disable_feedback_hotkey() {
-        log_hotkey_error(
+        log_error(
             &log_path,
             &format!("could not disable the Windows Feedback shortcut: {err}"),
         );
@@ -42,7 +56,7 @@ fn main() {
     let hotkey_manager = match GlobalHotKeyManager::new() {
         Ok(manager) => Some(manager),
         Err(err) => {
-            log_hotkey_error(
+            log_error(
                 &log_path,
                 &format!("hotkey manager initialization failed: {err}"),
             );
@@ -51,7 +65,7 @@ fn main() {
     };
 
     if parse_hotkey(&config.shortcut).is_none() {
-        log_hotkey_error(
+        log_error(
             &log_path,
             &format!(
                 "invalid shortcut {:?} in {}, falling back to {DEFAULT_SHORTCUT}",
@@ -69,7 +83,7 @@ fn main() {
         match manager.register(hotkey) {
             Ok(()) => win_f_registered = true,
             Err(err) => {
-                log_hotkey_error(
+                log_error(
                     &log_path,
                     &format!("hotkey registration failed for {hotkey:?}: {err}"),
                 );
@@ -83,7 +97,7 @@ fn main() {
         match manager.register(hotkey) {
             Ok(()) => {}
             Err(err) => {
-                log_hotkey_error(
+                log_error(
                     &log_path,
                     &format!("hotkey registration failed for {hotkey:?}: {err}"),
                 );
@@ -91,34 +105,28 @@ fn main() {
         }
     }
 
-    let keyboard_hook = if win_f_registered {
-        None
-    } else {
-        match KeyboardHook::install() {
-            Ok(hook) => Some(hook),
-            Err(err) => {
-                log_hotkey_error(&log_path, &format!("Win+F keyboard hook failed: {err}"));
-                None
-            }
-        }
-    };
+    if !win_f_registered && let Err(err) = keyboard_hook::install() {
+        log_error(&log_path, &format!("Win+F keyboard hook failed: {err}"));
+    }
 
     let native_options = eframe::NativeOptions {
         viewport: viewport_builder(&config),
         ..Default::default()
     };
 
-    let _ = eframe::run_native(
+    let result = eframe::run_native(
         "zest",
         native_options,
         Box::new(move |cc| Ok(Box::new(ZestApp::new(cc, config, paths, !background)))),
     );
+    if let Err(err) = result {
+        log_error(&log_path, &format!("window could not be created: {err}"));
+    }
 
     drop(hotkey_manager);
-    drop(keyboard_hook);
 }
 
-fn log_hotkey_error(log_path: &std::path::Path, message: &str) {
+fn log_error(log_path: &std::path::Path, message: &str) {
     eprintln!("zest: {message}");
     let _ = append_line(log_path, message);
 }

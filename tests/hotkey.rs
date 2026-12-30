@@ -76,3 +76,13 @@ fn parses_close_keys_and_falls_back_to_escape() {
     );
     assert_eq!(keys(&["nope", "ctrl+", "win+q"]), [escape]);
 }
+
+#[test]
+fn bare_typing_key_is_rejected_as_global_hotkey() {
+    for bad in ["f", "5", "space", "shift+a", ",", "enter"] {
+        assert_eq!(zest::ui::parse_hotkey(bad), None, "{bad:?}");
+    }
+    for good in ["f12", "ctrl+f", "alt+space", "pause"] {
+        assert!(zest::ui::parse_hotkey(good).is_some(), "{good:?}");
+    }
+}

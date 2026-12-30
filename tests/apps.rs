@@ -46,7 +46,7 @@ fn launch_command_uses_explorer_and_shortcut_path() {
     let cmd = zest::apps::launch_command(&PathBuf::from(r"C:\Apps\My App.lnk"));
     assert_eq!(cmd.get_program(), "explorer.exe");
     let args: Vec<_> = cmd.get_args().collect();
-    assert_eq!(args, vec![std::ffi::OsStr::new(r"C:\Apps\My App.lnk")]);
+    assert_eq!(args, vec![std::ffi::OsStr::new(r#""C:\Apps\My App.lnk""#)]);
 }
 
 #[test]
@@ -179,4 +179,21 @@ fn scan_apps_from_windows_returns_sorted_shortcuts_only() {
             .then(a.path.cmp(&b.path))
     });
     assert_eq!(apps, sorted);
+}
+
+#[test]
+fn scan_reads_a_junction_loop_only_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("root");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::write(root.join("App.lnk"), "").unwrap();
+    let made = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .arg(root.join("loop"))
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+
+    assert_eq!(zest::apps::scan_apps(&[root]).len(), 1);
 }

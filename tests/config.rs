@@ -229,3 +229,11 @@ fn dismiss_settings_default_and_load() {
     std::fs::write(&path, r#"{"close_keys": []}"#).unwrap();
     assert_eq!(Config::load(&path).close_keys, ["escape"]);
 }
+
+#[test]
+fn config_with_utf8_bom_is_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("config.json");
+    std::fs::write(&file, "\u{feff}{\"shortcut\": \"ctrl+alt+z\"}").unwrap();
+    assert_eq!(zest::config::Config::load(&file).shortcut, "ctrl+alt+z");
+}

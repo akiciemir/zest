@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+env:
+  # Links the C runtime into the exe, so it runs without the Visual C++ redistributable.
+  RUSTFLAGS: -C target-feature=+crt-static
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: fmt
+        run: cargo fmt --check
+
+      - name: clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: tests
+        run: cargo test --locked
+
+      - name: release build
+        run: cargo build --release --locked
+
+      - name: exe needs no Visual C++ runtime
+        shell: pwsh
+        run: |
+          $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("target/release/zest.exe"))
+          if ($text -match 'VCRUNTIME140') { throw 'zest.exe needs VCRUNTIME140.dll' }
+
+      - name: exe starts, stays running and reports a broken config
+        shell: pwsh
+        run: |
+          $data = "$env:USERPROFILE\.config\aea\.zest"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content "$data\config.json" '{ broken'
+          $zest = Start-Process target/release/zest.exe -ArgumentList '--background' -PassThru
+          Start-Sleep 15
+          $log = Get-Content "$data\zest.log" -Raw -ErrorAction SilentlyContinue
+          "zest.log:`n$log"
+          if ($zest.HasExited) { throw "zest.exe exited with code $($zest.ExitCode)" }
+          Stop-Process $zest
+          if ($log -notmatch 'ignoring .*config\.json') { throw 'the broken config was not reported' }
+          if ($log -match 'panicked|window could not be created') { throw 'zest.exe reported an error' }
+
+      - name: tag version equals crate version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          test "$tag" = "$pkg"
+
+      # A draft, so install.ps1 keeps serving the previous version until the notes are written.
+      - name: draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" target/release/zest.exe --draft --title "zest ${GITHUB_REF_NAME#v}" --generate-notes

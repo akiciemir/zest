@@ -7,6 +7,8 @@ use windows_sys::Win32::System::Threading::{
     CreateEventW, INFINITE, SetEvent, WaitForSingleObject,
 };
 
+use crate::ui::wake;
+
 const SHOW_EVENT: &str = "Local\\zest-show";
 
 static SHOW_REQUESTED: AtomicBool = AtomicBool::new(false);
@@ -33,7 +35,7 @@ pub fn claim(background: bool) -> bool {
     let event = event as usize;
     std::thread::spawn(move || {
         while unsafe { WaitForSingleObject(event as _, INFINITE) } == WAIT_OBJECT_0 {
-            SHOW_REQUESTED.store(true, Ordering::Relaxed);
+            request_show();
         }
     });
     true
@@ -41,6 +43,7 @@ pub fn claim(background: bool) -> bool {
 
 pub fn request_show() {
     SHOW_REQUESTED.store(true, Ordering::Relaxed);
+    wake();
 }
 
 pub fn take_show_request() -> bool {

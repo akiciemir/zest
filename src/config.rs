@@ -69,15 +69,19 @@ impl Default for Config {
 
 impl Config {
     pub fn load(path: &Path) -> Config {
+        Config::try_load(path).unwrap_or_default()
+    }
+
+    pub fn try_load(path: &Path) -> io::Result<Config> {
         let mut cfg = Config::default();
-        let Ok(text) = std::fs::read_to_string(path) else {
-            return cfg;
-        };
-        let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
-            return cfg;
-        };
+        let text = std::fs::read_to_string(path)?;
+        // Windows PowerShell and older Notepad versions save UTF-8 with a BOM.
+        let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))?;
         let Some(obj) = value.as_object() else {
-            return cfg;
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "not a JSON object",
+            ));
         };
 
         if let Some(s) = obj.get("shortcut").and_then(|v| v.as_str()) {
@@ -122,7 +126,7 @@ impl Config {
             .map(BackgroundImageFit::from_str_lenient)
             .unwrap_or_default();
 
-        cfg
+        Ok(cfg)
     }
 
     pub fn save_default(path: &Path) -> io::Result<()> {

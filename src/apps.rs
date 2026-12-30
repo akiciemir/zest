@@ -1,4 +1,7 @@
+use std::collections::HashSet;
+use std::ffi::OsString;
 use std::io;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -10,8 +13,9 @@ pub struct AppEntry {
 
 pub fn scan_apps(roots: &[PathBuf]) -> Vec<AppEntry> {
     let mut apps = Vec::new();
+    let mut visited = HashSet::new();
     for root in roots {
-        scan_dir(root, &mut apps);
+        scan_dir(root, &mut visited, &mut apps);
     }
     apps.sort_by(|a, b| {
         a.name
@@ -22,14 +26,18 @@ pub fn scan_apps(roots: &[PathBuf]) -> Vec<AppEntry> {
     apps
 }
 
-fn scan_dir(dir: &Path, apps: &mut Vec<AppEntry>) {
+// Junctions can point back at a parent folder, so each real folder is read only once.
+fn scan_dir(dir: &Path, visited: &mut HashSet<PathBuf>, apps: &mut Vec<AppEntry>) {
+    if !dir.canonicalize().is_ok_and(|real| visited.insert(real)) {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
-            scan_dir(&path, apps);
+            scan_dir(&path, visited, apps);
         } else if is_shortcut(&path)
             && let Some(name) = path
                 .file_stem()
@@ -92,7 +100,11 @@ pub fn launch_app(path: &Path) -> io::Result<()> {
 
 pub fn launch_command(path: &Path) -> Command {
     let mut command = Command::new("explorer.exe");
-    command.arg(path);
+    // Always quoted: explorer.exe splits an unquoted path at commas, and arg() quotes only spaces.
+    let mut quoted = OsString::from("\"");
+    quoted.push(path);
+    quoted.push("\"");
+    command.raw_arg(quoted);
     command
 }
 

@@ -11,6 +11,31 @@ $repo = 'akiciemir/zest'
 $exe = Join-Path $InstallDir 'zest.exe'
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+
+# Fetch before touching the running copy, so a failed download or build leaves it working.
+$new = "$exe.new"
+if ($FromSource) {
+    $root = $PSScriptRoot
+    if (-not (Test-Path (Join-Path $root 'Cargo.toml'))) {
+        throw 'Cargo.toml not found next to install.ps1.'
+    }
+    Push-Location $root
+    try {
+        cargo build --release
+        if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE." }
+    } finally {
+        Pop-Location
+    }
+    Copy-Item (Join-Path $root 'target\release\zest.exe') $new -Force
+} else {
+    $headers = @{}
+    if ($Token) {
+        $headers.Authorization = "Bearer $Token"
+    }
+    $url = "https://github.com/$repo/releases/latest/download/zest.exe"
+    Invoke-WebRequest -Uri $url -OutFile $new -UseBasicParsing -Headers $headers
+}
+
 Get-Process zest -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
 
 $dataDir = Join-Path $env:USERPROFILE '.config\aea\.zest'
@@ -21,26 +46,7 @@ if (-not (Test-Path $dataDir)) {
     Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.zest') -ErrorAction SilentlyContinue
 }
 
-if ($FromSource) {
-    $root = $PSScriptRoot
-    if (-not (Test-Path (Join-Path $root 'Cargo.toml'))) {
-        throw 'Cargo.toml not found next to install.ps1.'
-    }
-    Push-Location $root
-    try {
-        cargo build --release
-    } finally {
-        Pop-Location
-    }
-    Copy-Item (Join-Path $root 'target\release\zest.exe') $exe -Force
-} else {
-    $headers = @{}
-    if ($Token) {
-        $headers.Authorization = "Bearer $Token"
-    }
-    $url = "https://github.com/$repo/releases/latest/download/zest.exe"
-    Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing -Headers $headers
-}
+Move-Item $new $exe -Force
 
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (-not (Test-Path $runKey)) { New-Item -Path $runKey | Out-Null }

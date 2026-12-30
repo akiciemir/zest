@@ -107,7 +107,7 @@ The script copies `zest.exe` to `%LOCALAPPDATA%\zest`, stops a running copy firs
 .\uninstall.ps1
 ```
 
-Stops zest, removes the autostart entry, restores the Feedback Hub shortcut, and deletes `%LOCALAPPDATA%\zest` and `%USERPROFILE%\.config\aea\.zest`. Add `-KeepConfig` to keep `%USERPROFILE%\.config\aea\.zest`.
+Stops zest, removes the autostart entry, restores the Feedback Hub shortcut, and deletes `%LOCALAPPDATA%\zest` and `%USERPROFILE%\.config\aea\.zest`. Add `-KeepConfig` to keep `%USERPROFILE%\.config\aea\.zest`. If you installed with `-InstallDir`, pass the same folder; only `zest.exe` is deleted there, and the folder itself when it ends up empty.
 
 #### Build and run
 
@@ -138,7 +138,7 @@ Config file:
 %USERPROFILE%\.config\aea\.zest\config.json
 ```
 
-If the file is missing or invalid, zest uses defaults and does not crash.
+If the file is missing or invalid, zest uses defaults and does not crash. The reason an invalid file was ignored is written to `zest.log`.
 
 ```json
 {
@@ -161,7 +161,7 @@ If the file is missing or invalid, zest uses defaults and does not crash.
 
 The window is always square. Its side is the larger of `width` and `height`, clamped to `240` through `1200`.
 
-`shortcut` accepts `win+f`, `windows+f`, `super+f`, `meta+f`, or `cmd+f`. Invalid shortcuts fall back to `win+f`. Win+F stays active even when another shortcut is set. `background_image_fit` accepts `stretch`, `fit`, `fill`, or `center`. `opacity` is clamped to `0.0` through `1.0`. `background_color` and `text_color` accept `#rgb`, `#rrggbb`, or `#rrggbbaa`. `background_image` accepts a local PNG or JPG file; missing or invalid images are skipped.
+`shortcut` accepts `win+f`, `windows+f`, `super+f`, `meta+f`, or `cmd+f`. A letter, digit, or other typing key needs Ctrl, Alt, or Win; without one it could no longer be typed in any program. Invalid shortcuts fall back to `win+f`. Win+F stays active even when another shortcut is set. `background_image_fit` accepts `stretch`, `fit`, `fill`, or `center`. `opacity` is clamped to `0.0` through `1.0`. `background_color` and `text_color` accept `#rgb`, `#rrggbb`, or `#rrggbbaa`. `background_image` accepts a local PNG or JPG file; missing or invalid images are skipped.
 
 ### Data
 

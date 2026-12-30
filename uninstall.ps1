@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-Get-Process zest -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process zest -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
 
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Remove-ItemProperty -Path $runKey -Name 'zest' -ErrorAction SilentlyContinue
@@ -21,7 +21,16 @@ if ($disabled) {
     Remove-ItemProperty -Path $advanced -Name DisabledHotkeys -ErrorAction SilentlyContinue
 }
 
-Remove-Item -Recurse -Force $InstallDir -ErrorAction SilentlyContinue
+$exe = Join-Path $InstallDir 'zest.exe'
+if ($InstallDir.TrimEnd('\') -eq (Join-Path $env:LOCALAPPDATA 'zest')) {
+    Remove-Item -Recurse -Force $InstallDir -ErrorAction SilentlyContinue
+} else {
+    # A custom folder may hold files that are not zest's.
+    Remove-Item -Force $exe, "$exe.new" -ErrorAction SilentlyContinue
+    if ((Test-Path $InstallDir) -and -not (Get-ChildItem $InstallDir -Force)) { Remove-Item $InstallDir }
+}
+if (Test-Path $exe) { throw "$exe could not be deleted. Close zest and run this script again." }
+
 if (-not $KeepConfig) {
     Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.config\aea\.zest') -ErrorAction SilentlyContinue
 }

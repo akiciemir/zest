@@ -107,7 +107,7 @@ Script önce çalışan zest'i durdurur, `zest.exe` dosyasını `%LOCALAPPDATA%\
 .\uninstall.ps1
 ```
 
-zest'i durdurur, autostart kaydını siler, Geri Bildirim Merkezi kısayolunu geri açar, `%LOCALAPPDATA%\zest` ve `%USERPROFILE%\.config\aea\.zest` klasörlerini siler. `%USERPROFILE%\.config\aea\.zest` kalsın istersen `-KeepConfig` ekle.
+zest'i durdurur, autostart kaydını siler, Geri Bildirim Merkezi kısayolunu geri açar, `%LOCALAPPDATA%\zest` ve `%USERPROFILE%\.config\aea\.zest` klasörlerini siler. `%USERPROFILE%\.config\aea\.zest` kalsın istersen `-KeepConfig` ekle. `-InstallDir` ile kurduysan aynı klasörü ver; orada yalnızca `zest.exe`, klasör boş kalırsa klasör de silinir.
 
 #### Derleme ve çalıştırma
 
@@ -138,7 +138,7 @@ Config dosyası:
 %USERPROFILE%\.config\aea\.zest\config.json
 ```
 
-Dosya yoksa veya geçersizse zest varsayılanları kullanır ve çökmez.
+Dosya yoksa veya geçersizse zest varsayılanları kullanır ve çökmez. Geçersiz dosyanın neden yok sayıldığı `zest.log` dosyasına yazılır.
 
 ```json
 {
@@ -161,7 +161,7 @@ Dosya yoksa veya geçersizse zest varsayılanları kullanır ve çökmez.
 
 Pencere her zaman karedir. Kenar uzunluğu `width` ve `height` değerlerinden büyük olanıdır ve `240` ile `1200` arasına sıkıştırılır.
 
-`shortcut` değerleri: `win+f`, `windows+f`, `super+f`, `meta+f`, `cmd+f`. Geçersiz shortcut `win+f`'e düşer. Başka bir shortcut ayarlansa da Win+F açık kalır. `background_image_fit` değerleri: `stretch`, `fit`, `fill`, `center`. `opacity` değeri `0.0` ile `1.0` arasına sıkıştırılır. `background_color` ve `text_color` değerleri `#rgb`, `#rrggbb` veya `#rrggbbaa` kabul eder. `background_image` yerel PNG/JPG dosya yoludur; eksik veya geçersiz resim atlanır.
+`shortcut` değerleri: `win+f`, `windows+f`, `super+f`, `meta+f`, `cmd+f`. Harf, rakam ve diğer yazı tuşları Ctrl, Alt veya Win ister; tek başına ayarlansalar hiçbir programda yazılamazlardı. Geçersiz shortcut `win+f`'e düşer. Başka bir shortcut ayarlansa da Win+F açık kalır. `background_image_fit` değerleri: `stretch`, `fit`, `fill`, `center`. `opacity` değeri `0.0` ile `1.0` arasına sıkıştırılır. `background_color` ve `text_color` değerleri `#rgb`, `#rrggbb` veya `#rrggbbaa` kabul eder. `background_image` yerel PNG/JPG dosya yoludur; eksik veya geçersiz resim atlanır.
 
 ### Veri
 
