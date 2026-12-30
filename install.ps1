@@ -41,12 +41,15 @@ Get-Process zest -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru |
 $dataDir = Join-Path $env:USERPROFILE '.config\aea\.zest'
 if (-not (Test-Path $dataDir)) {
     New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
-    $old = @((Join-Path $env:USERPROFILE '.zest\*'), (Join-Path $env:LOCALAPPDATA 'zest\*.json'), (Join-Path $env:LOCALAPPDATA 'zest\zest.log'))
-    Move-Item -Path $old -Destination $dataDir -ErrorAction SilentlyContinue
+    $oldData = @((Join-Path $env:USERPROFILE '.zest\*'), (Join-Path $env:LOCALAPPDATA 'zest\*.json'), (Join-Path $env:LOCALAPPDATA 'zest\zest.log'))
+    Move-Item -Path $oldData -Destination $dataDir -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.zest') -ErrorAction SilentlyContinue
 }
 
-Move-Item $new $exe -Force
+# Windows holds the exe for a moment after the process ends. It cannot be overwritten then, but it can be renamed.
+$old = "$exe.old"
+if (Test-Path $exe) { Move-Item $exe $old -Force }
+Move-Item $new $exe
 
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (-not (Test-Path $runKey)) { New-Item -Path $runKey | Out-Null }
@@ -62,3 +65,6 @@ Start-Process $exe -ArgumentList '--background'
 
 Write-Host "zest installed at $exe"
 Write-Host 'Press Win+F to open zest. Press Escape to hide it.'
+
+Start-Sleep 1
+Remove-Item $old -Force -ErrorAction SilentlyContinue
