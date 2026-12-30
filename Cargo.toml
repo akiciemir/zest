@@ -1,8 +1,8 @@
 [package]
 name = "zest"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2024"
-description = "Minimal Windows app launcher with Win+F, autostart, Start Menu scan, and last 5 searches."
+description = "Minimal Windows app launcher with Win+F, autostart, Start Menu scan, and last 5 opened apps."
 repository = "https://github.com/akiciemir/zest"
 license = "GPL-3.0-only"
 

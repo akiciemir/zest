@@ -15,7 +15,7 @@
   <h3 align="center">zest</h3>
 
   <p align="center">
-    Minimal Windows app launcher. Win+F, autostart, Start Menu scan, last 5 searches.
+    Minimal Windows app launcher. Win+F, autostart, Start Menu scan, last 5 opened apps.
     <br />
     <a href="#usage"><strong>Explore the docs »</strong></a>
     <br />
@@ -56,8 +56,8 @@ During my short time with Linux desktop environments, this was the feature I mos
 - Square window, centered slightly above the middle of the screen.
 - Hidden startup and Windows autostart.
 - Background scan of Start Menu `.lnk` and `.url` shortcuts.
-- Search by app name or Start Menu folder, with last 5 searches.
-- No match still saves a non-empty query to history when Enter is pressed.
+- Search by app name or Start Menu folder.
+- The last 5 opened apps are at the top of the list, newest first.
 - JSON config for window size, colors, opacity, always-on-top, transparency, and background image.
 - No Tauri and no webview.
 
@@ -116,7 +116,7 @@ cargo build --release
 .\target\release\zest.exe
 ```
 
-Started by hand, zest shows its window. Started with `--background` (as autostart does), it stays hidden. Only one zest runs at a time: starting it again, for example from Windows Search, shows the running one. Press Win+F to show or hide the search box. Press Enter to launch the selected app. Press Escape, or click outside the window, to hide the box.
+Started by hand, zest shows its window. Started with `--background` (as autostart does), it stays hidden. Only one zest runs at a time: starting it again, for example from Windows Search, shows the running one. Press Win+F to show or hide the search box. Select an app with the up and down arrow keys and press Enter, or click it, to open it. Press Escape, or click outside the window, to hide the box.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -171,7 +171,7 @@ The window is always square. Its side is the larger of `width` and `height`, cla
 %USERPROFILE%\.config\aea\.zest\zest.log
 ```
 
-`apps.json` stores the scanned app index. `history.json` stores at most 5 recent searches. `zest.log` stores hotkey, hook, and shortcut policy errors when they occur.
+`apps.json` stores the scanned app index. `history.json` stores the paths of the last 5 opened apps. `zest.log` stores hotkey, hook, and shortcut policy errors when they occur.
 
 ### Autostart
 
@@ -196,7 +196,7 @@ cargo test
 ## Roadmap
 
 - [x] Win+F hotkey with a keyboard hook fallback
-- [x] Start Menu scan and search history
+- [x] Start Menu scan and recently opened apps
 - [x] Config for size, colors, opacity and background image
 - [ ] Icon embedded in the .exe
 

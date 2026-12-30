@@ -15,7 +15,7 @@
   <h3 align="center">zest</h3>
 
   <p align="center">
-    Minimal Windows uygulama başlatıcısı. Win+F, autostart, Start Menu tarama, son 5 arama.
+    Minimal Windows uygulama başlatıcısı. Win+F, autostart, Start Menu tarama, son açılan 5 uygulama.
     <br />
     <a href="#usage"><strong>Belgelere göz at »</strong></a>
     <br />
@@ -56,8 +56,8 @@ Kısa süre kullandığım Linux masaüstü ortamlarından sonra Windows’ta ol
 - Kare pencere, ekranın ortasının biraz üstünde açılır.
 - Gizli başlangıç ve Windows autostart.
 - Start Menu `.lnk` ve `.url` kısayollarını arka planda tarama.
-- Uygulama adına veya Start Menu klasörüne göre arama, son 5 arama.
-- Sonuç yoksa Enter ile boş olmayan query yine history'ye kaydedilir.
+- Uygulama adına veya Start Menu klasörüne göre arama.
+- Son açılan 5 uygulama listenin başında, en yenisi en üstte.
 - Pencere boyutu, renkler, opaklık, always-on-top, saydamlık ve arka plan fotoğrafı için JSON config.
 - Tauri yok, webview yok.
 
@@ -116,7 +116,7 @@ cargo build --release
 .\target\release\zest.exe
 ```
 
-Elle başlatılınca zest penceresini gösterir. `--background` ile başlatılınca (autostart böyle başlatır) gizli kalır. Aynı anda tek zest çalışır: örneğin Windows Arama'dan yeniden başlatmak çalışan zest'i gösterir. Arama kutusunu açıp kapatmak için Win+F basın. Seçilen uygulamayı başlatmak için Enter basın. Kutuyu gizlemek için Escape basın veya pencerenin dışına tıklayın.
+Elle başlatılınca zest penceresini gösterir. `--background` ile başlatılınca (autostart böyle başlatır) gizli kalır. Aynı anda tek zest çalışır: örneğin Windows Arama'dan yeniden başlatmak çalışan zest'i gösterir. Arama kutusunu açıp kapatmak için Win+F basın. Bir uygulamayı açmak için yukarı ve aşağı ok tuşlarıyla seçip Enter basın veya üzerine tıklayın. Kutuyu gizlemek için Escape basın veya pencerenin dışına tıklayın.
 
 <p align="right">(<a href="#readme-top">başa dön</a>)</p>
 
@@ -171,7 +171,7 @@ Pencere her zaman karedir. Kenar uzunluğu `width` ve `height` değerlerinden b�
 %USERPROFILE%\.config\aea\.zest\zest.log
 ```
 
-`apps.json` taranan uygulama dizinini saklar. `history.json` en fazla 5 son aramayı saklar. `zest.log` hotkey, hook ve kısayol ayarı hatalarını saklar.
+`apps.json` taranan uygulama dizinini saklar. `history.json` son açılan 5 uygulamanın yollarını saklar. `zest.log` hotkey, hook ve kısayol ayarı hatalarını saklar.
 
 ### Autostart
 
@@ -196,7 +196,7 @@ cargo test
 ## Yol Haritası
 
 - [x] Klavye kancası yedekli Win+F kısayolu
-- [x] Start Menu tarama ve arama geçmişi
+- [x] Start Menu tarama ve son açılan uygulamalar
 - [x] Boyut, renk, opaklık ve arka plan resmi için config
 - [ ] .exe'ye gömülü ikon
 

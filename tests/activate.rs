@@ -30,27 +30,11 @@ fn app_with(
 }
 
 #[test]
-fn enter_with_no_match_saves_query_to_history() {
+fn enter_with_no_match_opens_and_records_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let history_file = dir.path().join("history.json");
     let ctx = Context::default();
     let mut app = app_with(history_file.clone(), "no-such-app-zzz", Vec::new());
-
-    app.activate_selected(&ctx);
-
-    assert_eq!(app.history, vec!["no-such-app-zzz".to_string()]);
-    assert_eq!(
-        zest::history::load_history(&history_file),
-        vec!["no-such-app-zzz".to_string()]
-    );
-}
-
-#[test]
-fn enter_with_no_match_ignores_empty_query() {
-    let dir = tempfile::tempdir().unwrap();
-    let history_file = dir.path().join("history.json");
-    let ctx = Context::default();
-    let mut app = app_with(history_file.clone(), "   ", Vec::new());
 
     app.activate_selected(&ctx);
 

@@ -10,12 +10,12 @@ use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
 
 use crate::apps::{
-    AppEntry, filter_apps, launch_app, read_app_index, scan_apps_from_windows, write_app_index,
+    AppEntry, launch_app, read_app_index, recent_first, scan_apps_from_windows, write_app_index,
 };
 use crate::config::{
     BackgroundImageFit, Config, DEFAULT_CLOSE_KEY, DEFAULT_SHORTCUT, parse_hex_color,
 };
-use crate::history::{load_history, record_search, visible_history};
+use crate::history::{load_history, record_opened};
 use crate::instance;
 use crate::keyboard_hook::{release_raw_keyboard, take_pressed};
 use crate::paths::AppPaths;
@@ -165,17 +165,18 @@ impl ZestApp {
     }
 
     pub fn activate_selected(&mut self, ctx: &egui::Context) {
-        if let Ok(history) = record_search(&self.history_file, &self.query) {
-            self.history = history;
-        }
-        let filtered = filter_apps(&self.apps, &self.query);
+        let (filtered, _) = recent_first(&self.apps, &self.history, &self.query);
         let Some(app) = filtered
             .get(self.selected.min(filtered.len().saturating_sub(1)))
             .cloned()
         else {
             return;
         };
-        let _ = launch_app(&app.path);
+        if launch_app(&app.path).is_ok()
+            && let Ok(history) = record_opened(&self.history_file, &app.path)
+        {
+            self.history = history;
+        }
         self.query.clear();
         self.selected = 0;
         self.hide(ctx);
@@ -227,6 +228,7 @@ pub fn render(app: &mut ZestApp, ui: &mut egui::Ui) {
     } else {
         background_color32(&app.config)
     };
+    let mut clicked = false;
     let frame = egui::Frame::central_panel(ui.style()).fill(bg);
     egui::CentralPanel::default().frame(frame).show(ui, |ui| {
         ui.set_opacity(app.config.opacity);
@@ -253,15 +255,7 @@ pub fn render(app: &mut ZestApp, ui: &mut egui::Ui) {
             resp.request_focus();
         }
 
-        let history = visible_history(&app.history, &app.query);
-        if !history.is_empty() {
-            ui.separator();
-            for item in history {
-                ui.label(item.as_str());
-            }
-        }
-
-        let filtered = filter_apps(&app.apps, &app.query);
+        let (filtered, recent) = recent_first(&app.apps, &app.history, &app.query);
         let count = filtered.len();
         if resp.changed() {
             app.selected = 0;
@@ -276,22 +270,30 @@ pub fn render(app: &mut ZestApp, ui: &mut egui::Ui) {
             egui::ScrollArea::vertical()
                 .auto_shrink(false)
                 .show(ui, |ui| {
-                    for (i, entry) in filtered.iter().enumerate() {
-                        let row = ui.selectable_label(i == app.selected, &entry.name);
-                        if row.clicked() {
-                            app.selected = i;
+                    // Full-width rows, so a click beside the name counts too.
+                    let rows = egui::Layout::top_down_justified(egui::Align::LEFT);
+                    ui.with_layout(rows, |ui| {
+                        for (i, entry) in filtered.iter().enumerate() {
+                            if i > 0 && i == recent {
+                                ui.separator();
+                            }
+                            let row = ui.selectable_label(i == app.selected, &entry.name);
+                            if row.clicked() {
+                                app.selected = i;
+                                clicked = true;
+                            }
+                            if moved && i == app.selected {
+                                row.scroll_to_me(None);
+                            }
                         }
-                        if moved && i == app.selected {
-                            row.scroll_to_me(None);
-                        }
-                    }
+                    });
                 });
         }
     });
 
     if close {
         app.hide(&ctx);
-    } else if ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
+    } else if clicked || ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
         app.activate_selected(&ctx);
     }
 }

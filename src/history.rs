@@ -21,14 +21,11 @@ pub fn save_history(path: &Path, history: &[String]) -> io::Result<()> {
     std::fs::write(path, json)
 }
 
-pub fn record_search(path: &Path, query: &str) -> io::Result<Vec<String>> {
-    let query = query.trim();
+pub fn record_opened(path: &Path, app: &Path) -> io::Result<Vec<String>> {
     let mut history = load_history(path);
-    if !query.is_empty() {
-        history.insert(0, query.to_string());
-        history = normalize_history(history);
-        save_history(path, &history)?;
-    }
+    history.insert(0, app.to_string_lossy().into_owned());
+    history = normalize_history(history);
+    save_history(path, &history)?;
     Ok(history)
 }
 
@@ -49,15 +46,4 @@ pub fn normalize_history(history: Vec<String>) -> Vec<String> {
         }
     }
     out
-}
-
-pub fn visible_history<'a>(history: &'a [String], query: &str) -> Vec<&'a String> {
-    let query = query.trim().to_lowercase();
-    if query.is_empty() {
-        return history.iter().take(MAX_HISTORY).collect();
-    }
-    history
-        .iter()
-        .filter(|h| h.to_lowercase().contains(&query))
-        .collect()
 }

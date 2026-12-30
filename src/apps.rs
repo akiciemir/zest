@@ -94,6 +94,20 @@ pub fn filter_apps<'a>(apps: &'a [AppEntry], query: &str) -> Vec<&'a AppEntry> {
         .collect()
 }
 
+/// Apps matching `query`, the recently opened ones first and the newest of them on top.
+/// The number is how many of them are recent.
+pub fn recent_first<'a>(
+    apps: &'a [AppEntry],
+    history: &[String],
+    query: &str,
+) -> (Vec<&'a AppEntry>, usize) {
+    let age = |app: &AppEntry| history.iter().position(|path| app.path == Path::new(path));
+    let mut found = filter_apps(apps, query);
+    found.sort_by_key(|app| age(app).unwrap_or(usize::MAX));
+    let recent = found.iter().filter(|app| age(app).is_some()).count();
+    (found, recent)
+}
+
 pub fn launch_app(path: &Path) -> io::Result<()> {
     launch_command(path).spawn().map(|_| ())
 }

@@ -197,3 +197,30 @@ fn scan_reads_a_junction_loop_only_once() {
 
     assert_eq!(zest::apps::scan_apps(&[root]).len(), 1);
 }
+
+#[test]
+fn recently_opened_apps_come_first_newest_on_top() {
+    let apps = vec![
+        entry("Alpha", r"C:\Menu\Alpha.lnk"),
+        entry("Beta", r"C:\Menu\Beta.lnk"),
+        entry("Bravo", r"C:\Menu\Bravo.lnk"),
+        entry("Delta", r"C:\Menu\Delta.lnk"),
+    ];
+    // Search texts saved by older versions and removed apps are skipped.
+    let history = [
+        r"C:\Menu\Delta.lnk",
+        "beta",
+        r"C:\Menu\Gone.lnk",
+        r"C:\Menu\Bravo.lnk",
+    ]
+    .map(String::from);
+    let names = |query| {
+        let (found, recent) = zest::apps::recent_first(&apps, &history, query);
+        let names: Vec<_> = found.iter().map(|app| app.name.as_str()).collect();
+        (names, recent)
+    };
+
+    assert_eq!(names(""), (vec!["Delta", "Bravo", "Alpha", "Beta"], 2));
+    assert_eq!(names("b"), (vec!["Bravo", "Beta"], 1));
+    assert_eq!(names("alpha"), (vec!["Alpha"], 0));
+}
