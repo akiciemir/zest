@@ -7,5 +7,6 @@ pub mod keyboard_hook;
 pub mod keys;
 pub mod logging;
 pub mod paths;
+pub mod shell;
 pub mod shortcut_policy;
 pub mod ui;

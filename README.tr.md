@@ -55,8 +55,8 @@ Kısa süre kullandığım Linux masaüstü ortamlarından sonra Windows’ta ol
 - Win+F, Geri Bildirim Merkezi yerine zest'i açar.
 - Kare pencere, ekranın ortasının biraz üstünde açılır.
 - Gizli başlangıç ve Windows autostart.
-- Start Menu `.lnk` ve `.url` kısayollarını arka planda tarama.
-- Uygulama adına veya Start Menu klasörüne göre arama.
+- Start Menu `.lnk` ve `.url` kısayollarını ve Microsoft Store uygulamalarını arka planda tarama.
+- Windows'un gösterdiği ada, kısayolun dosya adına veya Start Menu klasörüne göre arama. Türkçe harf şart değil: `calistir`, `Çalıştır`'ı bulur.
 - Son açılan 5 uygulama listenin başında, en yenisi en üstte.
 - Her uygulama kendi ikonuyla görünür.
 - Yerel Windows kontrolleri: birkaç MB bellek, GPU kullanımı yok.
@@ -168,11 +168,12 @@ Pencere her zaman karedir. Kenar uzunluğu `width` ve `height` değerlerinden b�
 
 ```text
 %USERPROFILE%\.config\aea\.zest\apps.json
+%USERPROFILE%\.config\aea\.zest\icons.bin
 %USERPROFILE%\.config\aea\.zest\history.json
 %USERPROFILE%\.config\aea\.zest\zest.log
 ```
 
-`apps.json` taranan uygulama dizinini saklar. `history.json` son açılan 5 uygulamanın yollarını saklar. `zest.log` hotkey, hook ve kısayol ayarı hatalarını saklar.
+`apps.json` taranan uygulama dizinini, `icons.bin` ikonları saklar; ikisi de açılışta hemen hazırdır. Uygulama listesi değişince ve haftada bir yeniden yüklenirler. `history.json` son açılan 5 uygulamanın yollarını saklar. `zest.log` hotkey, hook ve kısayol ayarı hatalarını saklar.
 
 ### Autostart
 

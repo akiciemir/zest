@@ -55,8 +55,8 @@ During my short time with Linux desktop environments, this was the feature I mos
 - Win+F opens zest instead of Feedback Hub.
 - Square window, centered slightly above the middle of the screen.
 - Hidden startup and Windows autostart.
-- Background scan of Start Menu `.lnk` and `.url` shortcuts.
-- Search by app name or Start Menu folder.
+- Background scan of Start Menu `.lnk` and `.url` shortcuts, and of Microsoft Store apps.
+- Search by the name Windows shows, the shortcut file name or the Start Menu folder. Turkish letters are optional: `calistir` finds `Çalıştır`.
 - The last 5 opened apps are at the top of the list, newest first.
 - Each app is shown with its icon.
 - Native Windows controls: a few MB of memory, no GPU use.
@@ -168,11 +168,12 @@ The window is always square. Its side is the larger of `width` and `height`, cla
 
 ```text
 %USERPROFILE%\.config\aea\.zest\apps.json
+%USERPROFILE%\.config\aea\.zest\icons.bin
 %USERPROFILE%\.config\aea\.zest\history.json
 %USERPROFILE%\.config\aea\.zest\zest.log
 ```
 
-`apps.json` stores the scanned app index. `history.json` stores the paths of the last 5 opened apps. `zest.log` stores hotkey, hook, and shortcut policy errors when they occur.
+`apps.json` stores the scanned app index and `icons.bin` the icons, so both are there right after the start. They are loaded again when the app list changes, and once a week. `history.json` stores the paths of the last 5 opened apps. `zest.log` stores hotkey, hook, and shortcut policy errors when they occur.
 
 ### Autostart
 

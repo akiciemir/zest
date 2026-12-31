@@ -14,7 +14,7 @@ use std::sync::mpsc::{Receiver, channel};
 
 use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::*;
-use windows_sys::Win32::UI::Controls::DRAWITEMSTRUCT;
+use windows_sys::Win32::UI::Controls::{DRAWITEMSTRUCT, ImageList_Destroy};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_MOUSE, SendInput, SetFocus};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -23,8 +23,9 @@ use crate::config::{Config, parse_hex_color};
 use crate::history::load_history;
 use crate::keys::{CloseKey, resolve_close_keys};
 use crate::paths::AppPaths;
+use crate::shell::packaged_apps;
 use draw::{FIELD, blend, rgb};
-use icons::{Icons, load_icons};
+use icons::{Icons, load};
 use window::create_windows;
 
 pub use window::window_position;
@@ -55,14 +56,12 @@ struct Ui {
     background_brush: Cell<HBRUSH>,
     field_brush: HBRUSH,
     apps: RefCell<Vec<AppEntry>>,
-    scanned: Receiver<Vec<AppEntry>>,
     icons: RefCell<Icons>,
-    loaded: Receiver<Icons>,
+    scanned: Receiver<(Vec<AppEntry>, Icons)>,
     history: RefCell<Vec<String>>,
     shown: RefCell<Vec<AppEntry>>,
     recent: Cell<usize>,
     history_file: PathBuf,
-    apps_file: PathBuf,
 }
 
 /// Sends a message to the window. Callable from any thread.
@@ -92,13 +91,29 @@ pub fn create(config: Config, paths: &AppPaths) -> io::Result<HWND> {
     // Before the scan starts, or its message could be lost.
     WINDOW.store(window, Ordering::Release);
 
+    let apps_file = paths.apps_file.clone();
+    let icons_file = apps_file.with_file_name("icons.bin");
+    let apps = read_app_index(&apps_file);
+    let icons = Icons::read(&icons_file, &apps);
+
     let (scan_tx, scanned) = channel();
-    let (icons_tx, loaded) = channel();
+    let first_run = apps.is_empty();
+    let known = icons.known(&icons_file);
     std::thread::spawn(move || {
-        let apps = scan_apps_from_windows();
-        let _ = scan_tx.send(apps.clone());
-        post(WM_SCANNED);
-        let _ = icons_tx.send(load_icons(&apps));
+        let mut apps = scan_apps_from_windows();
+        apps.extend(packaged_apps());
+        if apps.len() == known.len() && apps.iter().all(|app| known.contains(&app.path)) {
+            return;
+        }
+        if first_run {
+            // Nothing to show yet, so the names do not wait for the icons.
+            apps.sort_by_cached_key(AppEntry::sort_key);
+            let _ = scan_tx.send((apps.clone(), Icons::default()));
+            post(WM_SCANNED);
+        }
+        let (apps, icons) = load(&apps, &icons_file);
+        let _ = write_app_index(&apps_file, &apps);
+        let _ = scan_tx.send((apps, icons));
         post(WM_SCANNED);
     });
 
@@ -114,15 +129,13 @@ pub fn create(config: Config, paths: &AppPaths) -> io::Result<HWND> {
         font: Cell::new(null_mut()),
         background_brush: Cell::new(null_mut()),
         field_brush: unsafe { CreateSolidBrush(FIELD) },
-        apps: RefCell::new(read_app_index(&paths.apps_file)),
+        apps: RefCell::new(apps),
+        icons: RefCell::new(icons),
         scanned,
-        icons: RefCell::default(),
-        loaded,
         history: RefCell::new(load_history(&paths.history_file)),
         shown: RefCell::default(),
         recent: Cell::new(0),
         history_file: paths.history_file.clone(),
-        apps_file: paths.apps_file.clone(),
     };
     UI.with(|cell| {
         let ui = cell.get_or_init(|| ui);
@@ -173,14 +186,16 @@ impl Ui {
             // Alt+F4 hides the window; Win+F has to keep working.
             WM_CLOSE => self.hide(),
             WM_SCANNED => {
-                if let Ok(apps) = self.scanned.try_recv() {
-                    let _ = write_app_index(&self.apps_file, &apps);
-                    self.apps.replace(apps);
-                    self.refresh();
-                }
-                if let Ok(icons) = self.loaded.try_recv() {
-                    self.icons.replace(icons);
-                    unsafe { InvalidateRect(self.list, null(), 1) };
+                if let Ok((apps, icons)) = self.scanned.try_recv() {
+                    let old = self.icons.replace(icons);
+                    unsafe {
+                        ImageList_Destroy(old.list);
+                        InvalidateRect(self.list, null(), 1);
+                    }
+                    // Filling the list again would move the selection.
+                    if self.apps.replace(apps.clone()) != apps {
+                        self.refresh();
+                    }
                 }
             }
             WM_ACTIVATE

@@ -5,10 +5,37 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Holds the apps that have no shortcut file.
+pub const APPS_FOLDER: &str = "shell:AppsFolder";
+
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct AppEntry {
     pub name: String,
     pub path: PathBuf,
+}
+
+impl AppEntry {
+    pub fn sort_key(&self) -> (String, PathBuf) {
+        (fold(&self.name), self.path.clone())
+    }
+}
+
+/// Lower case without Turkish letters, so that "calistir" and "ÇALIŞTIR" find "Çalıştır".
+fn fold(text: &str) -> String {
+    let lower = text.to_lowercase();
+    // Lower case of "İ" is "i" and a combining dot.
+    let letters = lower.chars().filter(|&c| c != '\u{307}');
+    letters
+        .map(|c| match c {
+            'ı' => 'i',
+            'ç' => 'c',
+            'ğ' => 'g',
+            'ö' => 'o',
+            'ş' => 's',
+            'ü' => 'u',
+            c => c,
+        })
+        .collect()
 }
 
 pub fn scan_apps(roots: &[PathBuf]) -> Vec<AppEntry> {
@@ -18,12 +45,7 @@ pub fn scan_apps(roots: &[PathBuf]) -> Vec<AppEntry> {
         visited.extend(root.canonicalize());
         scan_dir(root, &mut visited, &mut apps);
     }
-    apps.sort_by(|a, b| {
-        a.name
-            .to_lowercase()
-            .cmp(&b.name.to_lowercase())
-            .then_with(|| a.path.cmp(&b.path))
-    });
+    apps.sort_by_cached_key(AppEntry::sort_key);
     apps
 }
 
@@ -80,22 +102,25 @@ fn env_path(var: &str) -> PathBuf {
     std::env::var_os(var).map(PathBuf::from).unwrap_or_default()
 }
 
-// Matches the name and its Start Menu folder; the full path would match nearly every app
+// Matches the name, the name of the shortcut file (Windows shows a translated one) and its
+// Start Menu folder; the full path would match nearly every app
 // ("C:\ProgramData\Microsoft\Windows\Start Menu\Programs\...").
 pub fn filter_apps<'a>(apps: &'a [AppEntry], query: &str) -> Vec<&'a AppEntry> {
-    let query = query.trim().to_lowercase();
+    let query = fold(query.trim());
     if query.is_empty() {
         return apps.iter().collect();
     }
     apps.iter()
         .filter(|app| {
-            app.name.to_lowercase().contains(&query)
-                || app
-                    .path
-                    .parent()
-                    .and_then(Path::file_name)
-                    .map(|folder| folder.to_string_lossy().to_lowercase())
-                    .is_some_and(|folder| folder != "programs" && folder.contains(&query))
+            let file = app.path.file_stem();
+            let folder = app.path.parent().and_then(Path::file_name);
+            let folder = folder.filter(|folder| !folder.eq_ignore_ascii_case("programs"));
+            fold(&app.name).contains(&query)
+                || !app.path.starts_with(APPS_FOLDER)
+                    && [file, folder]
+                        .into_iter()
+                        .flatten()
+                        .any(|text| fold(&text.to_string_lossy()).contains(&query))
         })
         .collect()
 }

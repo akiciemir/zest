@@ -224,3 +224,25 @@ fn recently_opened_apps_come_first_newest_on_top() {
     assert_eq!(names("b"), (vec!["Bravo", "Beta"], 1));
     assert_eq!(names("alpha"), (vec!["Alpha"], 0));
 }
+
+#[test]
+fn filter_knows_translated_names_and_turkish_letters() {
+    let apps = vec![
+        entry("Denetim Masası", r"C:\Menu\Programs\Control Panel.lnk"),
+        entry("İletişim", r"C:\Menu\Programs\Contacts.lnk"),
+        entry("Claude", r"shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude"),
+    ];
+    let names = |query| -> Vec<_> {
+        let found = zest::apps::filter_apps(&apps, query);
+        found.into_iter().map(|app| app.name.as_str()).collect()
+    };
+
+    for query in ["masası", "MASASI", "masasi", "control"] {
+        assert_eq!(names(query), ["Denetim Masası"], "{query:?}");
+    }
+    assert_eq!(names("iletişim"), ["İletişim"]);
+    assert_eq!(names("claude"), ["Claude"]);
+    // The id of a packaged app and its folder are not names.
+    assert!(names("appsfolder").is_empty());
+    assert!(names("pzs8").is_empty());
+}
