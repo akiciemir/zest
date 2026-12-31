@@ -4,6 +4,7 @@ pub mod config;
 pub mod history;
 pub mod instance;
 pub mod keyboard_hook;
+pub mod keys;
 pub mod logging;
 pub mod paths;
 pub mod shortcut_policy;

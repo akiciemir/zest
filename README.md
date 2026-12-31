@@ -58,6 +58,8 @@ During my short time with Linux desktop environments, this was the feature I mos
 - Background scan of Start Menu `.lnk` and `.url` shortcuts.
 - Search by app name or Start Menu folder.
 - The last 5 opened apps are at the top of the list, newest first.
+- Each app is shown with its icon.
+- Native Windows controls: a few MB of memory, no GPU use.
 - JSON config for window size, colors, opacity, always-on-top, transparency, and background image.
 - No Tauri and no webview.
 
@@ -68,7 +70,6 @@ During my short time with Linux desktop environments, this was the feature I mos
 ### Built With
 
 * [![Rust][Rust-badge]][Rust-url]
-* [![egui][egui-badge]][egui-url]
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -161,7 +162,7 @@ If the file is missing or invalid, zest uses defaults and does not crash. The re
 
 The window is always square. Its side is the larger of `width` and `height`, clamped to `240` through `1200`.
 
-`shortcut` accepts `win+f`, `windows+f`, `super+f`, `meta+f`, or `cmd+f`. A letter, digit, or other typing key needs Ctrl, Alt, or Win; without one it could no longer be typed in any program. Invalid shortcuts fall back to `win+f`. Win+F stays active even when another shortcut is set. `background_image_fit` accepts `stretch`, `fit`, `fill`, or `center`. `opacity` is clamped to `0.0` through `1.0`. `background_color` and `text_color` accept `#rgb`, `#rrggbb`, or `#rrggbbaa`. `background_image` accepts a local PNG or JPG file; missing or invalid images are skipped.
+`shortcut` accepts `win+f`, `windows+f`, `super+f`, `meta+f`, or `cmd+f`. A letter, digit, or other typing key needs Ctrl, Alt, or Win; without one it could no longer be typed in any program. Invalid shortcuts fall back to `win+f`. Win+F stays active even when another shortcut is set. `background_image_fit` accepts `stretch`, `fit`, `fill`, or `center`. `opacity` is clamped to `0.0` through `1.0`. `background_color` and `text_color` accept `#rgb`, `#rrggbb`, or `#rrggbbaa`. `background_image` accepts a local PNG or JPG file; missing or invalid images are skipped. With `transparent`, the empty parts of the window let clicks through to the window behind it.
 
 ### Data
 
@@ -246,7 +247,6 @@ Project Link: [https://github.com/akiciemir/zest](https://github.com/akiciemir/z
 
 ## Acknowledgments
 
-* [egui](https://github.com/emilk/egui)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
 * [Img Shields](https://shields.io)
 
@@ -264,5 +264,3 @@ Project Link: [https://github.com/akiciemir/zest](https://github.com/akiciemir/z
 [license-url]: https://github.com/akiciemir/zest/blob/main/LICENSE.md
 [Rust-badge]: https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white
 [Rust-url]: https://www.rust-lang.org/
-[egui-badge]: https://img.shields.io/badge/egui-1E1E1E?style=for-the-badge&logo=rust&logoColor=white
-[egui-url]: https://github.com/emilk/egui

@@ -8,23 +8,21 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VK_F,
     VK_LWIN, VK_RWIN,
 };
-use windows_sys::Win32::UI::Input::{RAWINPUTDEVICE, RIDEV_REMOVE, RegisterRawInputDevices};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, HC_ACTION, KBDLLHOOKSTRUCT, MSG, SetWindowsHookExW,
     WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
 };
 
-use crate::ui::wake;
+use crate::ui::{WM_TOGGLE, post};
 
 // Unassigned virtual key; tapping it while Win is held keeps Start from opening on Win release.
 const MASK_KEY: u16 = 0xE8;
 
-static PRESSED: AtomicBool = AtomicBool::new(false);
 static WIN_F_HELD: AtomicBool = AtomicBool::new(false);
 
 /// Installs the hook for the life of the process.
 // Every key press in the system waits for this hook, and Windows silently removes it when it
-// answers too slowly. The UI thread stalls at startup and while painting, so it cannot host it.
+// answers too slowly, so it gets a thread that does nothing else.
 pub fn install() -> io::Result<()> {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || unsafe {
@@ -42,25 +40,6 @@ pub fn install() -> io::Result<()> {
     rx.recv().unwrap_or_else(|err| Err(io::Error::other(err)))
 }
 
-/// Call once the event loop exists.
-// winit registers the keyboard for raw input. Windows then skips this process's own hook while
-// its window has the focus, and Win+F opens Feedback Hub instead of closing zest.
-pub fn release_raw_keyboard() {
-    let keyboard = RAWINPUTDEVICE {
-        usUsagePage: 0x01,
-        usUsage: 0x06,
-        dwFlags: RIDEV_REMOVE,
-        hwndTarget: std::ptr::null_mut(),
-    };
-    unsafe {
-        RegisterRawInputDevices(&keyboard, 1, size_of::<RAWINPUTDEVICE>() as u32);
-    }
-}
-
-pub fn take_pressed() -> bool {
-    PRESSED.swap(false, Ordering::Relaxed)
-}
-
 unsafe extern "system" fn callback(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
         let message = wparam as u32;
@@ -73,9 +52,8 @@ unsafe extern "system" fn callback(code: i32, wparam: WPARAM, lparam: LPARAM) ->
                 let win_down = unsafe { key_down(VK_LWIN) || key_down(VK_RWIN) };
                 if win_down || WIN_F_HELD.load(Ordering::Relaxed) {
                     if is_down && !WIN_F_HELD.swap(true, Ordering::Relaxed) {
-                        PRESSED.store(true, Ordering::Relaxed);
                         send_mask_key();
-                        wake();
+                        post(WM_TOGGLE);
                     }
                     if is_up {
                         WIN_F_HELD.store(false, Ordering::Relaxed);

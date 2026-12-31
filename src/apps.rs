@@ -15,6 +15,7 @@ pub fn scan_apps(roots: &[PathBuf]) -> Vec<AppEntry> {
     let mut apps = Vec::new();
     let mut visited = HashSet::new();
     for root in roots {
+        visited.extend(root.canonicalize());
         scan_dir(root, &mut visited, &mut apps);
     }
     apps.sort_by(|a, b| {
@@ -26,17 +27,22 @@ pub fn scan_apps(roots: &[PathBuf]) -> Vec<AppEntry> {
     apps
 }
 
-// Junctions can point back at a parent folder, so each real folder is read only once.
 fn scan_dir(dir: &Path, visited: &mut HashSet<PathBuf>, apps: &mut Vec<AppEntry>) {
-    if !dir.canonicalize().is_ok_and(|real| visited.insert(real)) {
-        return;
-    }
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.is_dir() {
+        // The kind comes with the listing; asking the disk again for every file takes seconds.
+        // Junctions can point back at a parent folder, so each target is read only once.
+        let is_dir = entry.file_type().is_ok_and(|kind| {
+            kind.is_dir()
+                || kind.is_symlink()
+                    && path
+                        .canonicalize()
+                        .is_ok_and(|real| real.is_dir() && visited.insert(real))
+        });
+        if is_dir {
             scan_dir(&path, visited, apps);
         } else if is_shortcut(&path)
             && let Some(name) = path

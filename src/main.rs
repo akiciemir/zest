@@ -1,21 +1,22 @@
 #![windows_subsystem = "windows"]
 
-use global_hotkey::GlobalHotKeyManager;
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 
 use zest::autostart::{BACKGROUND_ARG, register_autostart};
 use zest::config::{Config, DEFAULT_SHORTCUT};
 use zest::instance;
 use zest::keyboard_hook;
+use zest::keys::{parse_hotkey, resolve_hotkey};
 use zest::logging::append_line;
 use zest::paths::AppPaths;
 use zest::shortcut_policy::disable_feedback_hotkey;
-use zest::ui::{ZestApp, parse_hotkey, resolve_hotkey};
+use zest::ui;
 
 fn main() {
     let background = std::env::args().any(|arg| arg == BACKGROUND_ARG);
-    if !instance::claim(background) {
+    let Some(show_event) = instance::claim(background) else {
         return;
-    }
+    };
 
     let paths = AppPaths::from_env();
     let _ = paths.ensure_dirs();
@@ -46,6 +47,16 @@ fn main() {
         let _ = register_autostart(&exe);
     }
 
+    let shortcut = config.shortcut.clone();
+    if let Err(err) = ui::create(config, &paths) {
+        log_error(&log_path, &format!("window could not be created: {err}"));
+        return;
+    }
+    show_event.listen();
+    if !background {
+        ui::post(ui::WM_SHOW);
+    }
+
     if let Err(err) = disable_feedback_hotkey() {
         log_error(
             &log_path,
@@ -64,18 +75,23 @@ fn main() {
         }
     };
 
-    if parse_hotkey(&config.shortcut).is_none() {
+    GlobalHotKeyEvent::set_event_handler(Some(|event: GlobalHotKeyEvent| {
+        if event.state == HotKeyState::Pressed {
+            ui::post(ui::WM_TOGGLE);
+        }
+    }));
+
+    if parse_hotkey(&shortcut).is_none() {
         log_error(
             &log_path,
             &format!(
-                "invalid shortcut {:?} in {}, falling back to {DEFAULT_SHORTCUT}",
-                config.shortcut,
+                "invalid shortcut {shortcut:?} in {}, falling back to {DEFAULT_SHORTCUT}",
                 paths.config_file.display()
             ),
         );
     }
 
-    let configured = resolve_hotkey(&config.shortcut);
+    let configured = resolve_hotkey(&shortcut);
     let win_f = parse_hotkey(DEFAULT_SHORTCUT);
     let mut win_f_registered = false;
 
@@ -109,47 +125,11 @@ fn main() {
         log_error(&log_path, &format!("Win+F keyboard hook failed: {err}"));
     }
 
-    let native_options = eframe::NativeOptions {
-        viewport: viewport_builder(&config),
-        ..Default::default()
-    };
-
-    let result = eframe::run_native(
-        "zest",
-        native_options,
-        Box::new(move |cc| Ok(Box::new(ZestApp::new(cc, config, paths, !background)))),
-    );
-    if let Err(err) = result {
-        log_error(&log_path, &format!("window could not be created: {err}"));
-    }
-
+    ui::run();
     drop(hotkey_manager);
 }
 
 fn log_error(log_path: &std::path::Path, message: &str) {
     eprintln!("zest: {message}");
     let _ = append_line(log_path, message);
-}
-
-fn viewport_builder(config: &Config) -> egui::ViewportBuilder {
-    let side = config.width.max(config.height);
-    let viewport = egui::ViewportBuilder::default()
-        .with_visible(false)
-        .with_decorations(false)
-        .with_transparent(config.transparent)
-        .with_app_id("zest")
-        .with_inner_size([side, side])
-        // eframe shows the window after its first frame; off-screen keeps that frame unseen.
-        .with_position([-32000.0, -32000.0]);
-    let viewport = match eframe::icon_data::from_png_bytes(include_bytes!("img/zest.png")) {
-        Ok(icon) => viewport.with_icon(icon),
-        Err(_) => viewport,
-    };
-
-    // egui 0.37 replaced with_always_on_top(bool) with with_always_on_top() + with_window_level
-    if config.always_on_top {
-        viewport.with_always_on_top()
-    } else {
-        viewport.with_window_level(egui::WindowLevel::Normal)
-    }
 }

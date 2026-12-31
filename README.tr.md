@@ -58,6 +58,8 @@ Kısa süre kullandığım Linux masaüstü ortamlarından sonra Windows’ta ol
 - Start Menu `.lnk` ve `.url` kısayollarını arka planda tarama.
 - Uygulama adına veya Start Menu klasörüne göre arama.
 - Son açılan 5 uygulama listenin başında, en yenisi en üstte.
+- Her uygulama kendi ikonuyla görünür.
+- Yerel Windows kontrolleri: birkaç MB bellek, GPU kullanımı yok.
 - Pencere boyutu, renkler, opaklık, always-on-top, saydamlık ve arka plan fotoğrafı için JSON config.
 - Tauri yok, webview yok.
 
@@ -68,7 +70,6 @@ Kısa süre kullandığım Linux masaüstü ortamlarından sonra Windows’ta ol
 ### Kullanılan Teknolojiler
 
 * [![Rust][Rust-badge]][Rust-url]
-* [![egui][egui-badge]][egui-url]
 
 <p align="right">(<a href="#readme-top">başa dön</a>)</p>
 
@@ -161,7 +162,7 @@ Dosya yoksa veya geçersizse zest varsayılanları kullanır ve çökmez. Geçer
 
 Pencere her zaman karedir. Kenar uzunluğu `width` ve `height` değerlerinden büyük olanıdır ve `240` ile `1200` arasına sıkıştırılır.
 
-`shortcut` değerleri: `win+f`, `windows+f`, `super+f`, `meta+f`, `cmd+f`. Harf, rakam ve diğer yazı tuşları Ctrl, Alt veya Win ister; tek başına ayarlansalar hiçbir programda yazılamazlardı. Geçersiz shortcut `win+f`'e düşer. Başka bir shortcut ayarlansa da Win+F açık kalır. `background_image_fit` değerleri: `stretch`, `fit`, `fill`, `center`. `opacity` değeri `0.0` ile `1.0` arasına sıkıştırılır. `background_color` ve `text_color` değerleri `#rgb`, `#rrggbb` veya `#rrggbbaa` kabul eder. `background_image` yerel PNG/JPG dosya yoludur; eksik veya geçersiz resim atlanır.
+`shortcut` değerleri: `win+f`, `windows+f`, `super+f`, `meta+f`, `cmd+f`. Harf, rakam ve diğer yazı tuşları Ctrl, Alt veya Win ister; tek başına ayarlansalar hiçbir programda yazılamazlardı. Geçersiz shortcut `win+f`'e düşer. Başka bir shortcut ayarlansa da Win+F açık kalır. `background_image_fit` değerleri: `stretch`, `fit`, `fill`, `center`. `opacity` değeri `0.0` ile `1.0` arasına sıkıştırılır. `background_color` ve `text_color` değerleri `#rgb`, `#rrggbb` veya `#rrggbbaa` kabul eder. `background_image` yerel PNG/JPG dosya yoludur; eksik veya geçersiz resim atlanır. `transparent` açıkken pencerenin boş kısımlarına yapılan tıklamalar arkadaki pencereye geçer.
 
 ### Veri
 
@@ -246,7 +247,6 @@ Proje Bağlantısı: [https://github.com/akiciemir/zest](https://github.com/akic
 
 ## Teşekkürler
 
-* [egui](https://github.com/emilk/egui)
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
 * [Img Shields](https://shields.io)
 
@@ -264,5 +264,3 @@ Proje Bağlantısı: [https://github.com/akiciemir/zest](https://github.com/akic
 [license-url]: https://github.com/akiciemir/zest/blob/main/LICENSE.md
 [Rust-badge]: https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white
 [Rust-url]: https://www.rust-lang.org/
-[egui-badge]: https://img.shields.io/badge/egui-1E1E1E?style=for-the-badge&logo=rust&logoColor=white
-[egui-url]: https://github.com/emilk/egui
